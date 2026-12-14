@@ -244,26 +244,32 @@ const Invoices = () => {
                 </div>
 
                 {/* Vista Escritorio (Tabla) */}
-                <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-left">
+                <div className="hidden lg:block">
+                    <table className="w-full table-fixed text-left">
+                        <colgroup>
+                            <col />
+                            <col className="w-36 xl:w-40" />
+                            <col className="w-32 xl:w-36" />
+                            <col className="w-28" />
+                            <col className="w-32 xl:w-52" />
+                        </colgroup>
                         <thead className="bg-gray-50/50 border-b border-gray-100">
                             <tr>
-                                <th className="px-4 py-3 text-xs font-bold text-secondary uppercase tracking-wider">Detalles</th>
-                                <th className="px-4 py-3 text-xs font-bold text-secondary uppercase tracking-wider hidden lg:table-cell">Proveedor</th>
-                                <th className="px-4 py-3 text-xs font-bold text-secondary uppercase tracking-wider">Fecha Vencimiento</th>
-                                <th className="px-4 py-3 text-xs font-bold text-secondary uppercase tracking-wider">Estado</th>
-                                <th className="px-4 py-3 text-xs font-bold text-secondary uppercase tracking-wider text-right">Monto</th>
-                                <th className="px-4 py-3 text-xs font-bold text-secondary uppercase tracking-wider text-right">Acciones</th>
+                                <th className="px-3 xl:px-4 py-3 text-xs font-bold text-secondary uppercase tracking-wider">Detalles</th>
+                                <th className="px-3 xl:px-4 py-3 text-xs font-bold text-secondary uppercase tracking-wider">Fechas</th>
+                                <th className="px-3 xl:px-4 py-3 text-xs font-bold text-secondary uppercase tracking-wider">Estado</th>
+                                <th className="px-3 xl:px-4 py-3 text-xs font-bold text-secondary uppercase tracking-wider text-right">Monto</th>
+                                <th className="px-3 xl:px-4 py-3 text-xs font-bold text-secondary uppercase tracking-wider text-right">Acciones</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-50">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="6" className="p-8 text-center text-secondary opacity-50">Cargando facturas...</td>
+                                    <td colSpan="5" className="p-8 text-center text-secondary opacity-50">Cargando facturas...</td>
                                 </tr>
                             ) : filteredBills.length === 0 ? (
                                 <tr>
-                                    <td colSpan="6" className="p-12 text-center">
+                                    <td colSpan="5" className="p-12 text-center">
                                         <div className="flex flex-col items-center gap-3 opacity-40">
                                             <FileText size={48} />
                                             <p className="font-medium text-secondary">
@@ -278,24 +284,24 @@ const Invoices = () => {
                                     const isExpanded = expandedNameIds.has(bill.id);
                                     return (
                                         <tr key={bill.id} className="hover:bg-gray-50/30 transition-colors group align-middle">
-                                            <td className="px-4 py-3">
-                                                <div className="flex items-center gap-2.5">
+                                            <td className="px-3 xl:px-4 py-3">
+                                                <div className="flex items-center gap-2.5 min-w-0">
                                                     <div className="w-8 h-8 rounded-lg bg-blue-50 text-primary flex items-center justify-center font-bold shrink-0">
                                                         <FileText size={16} />
                                                     </div>
-                                                    <div className="min-w-0">
+                                                    <div className="min-w-0 flex-1">
                                                         <button
                                                             type="button"
                                                             onClick={() => toggleExpandName(bill.id)}
                                                             className={`font-bold text-navy text-sm text-left hover:text-primary transition-colors cursor-pointer ${
-                                                                isExpanded ? 'whitespace-normal break-words' : 'truncate max-w-[170px] lg:max-w-xs xl:max-w-sm block'
+                                                                isExpanded ? 'whitespace-normal break-words' : 'truncate block w-full'
                                                             }`}
                                                             title="Clic para ver nombre completo"
                                                         >
                                                             {cleanTitle}
                                                         </button>
-                                                        <div className="flex items-center gap-1.5 mt-0.5">
-                                                            <p className="text-xs text-secondary opacity-60 truncate">
+                                                        <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                                                            <p className="text-xs text-secondary opacity-60 truncate min-w-0" title={bill.provider || ''}>
                                                                 {bill.provider && bill.provider !== cleanTitle ? `${bill.provider} • ` : ''}
                                                                 {bill.invoiceNumber ? `Factura: #${bill.invoiceNumber}` : `ID: #${bill.id.substring(0, 8)}`}
                                                             </p>
@@ -312,12 +318,7 @@ const Invoices = () => {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-3 hidden lg:table-cell">
-                                                <p className="text-xs font-medium text-secondary truncate max-w-[140px] xl:max-w-[190px]" title={bill.provider}>
-                                                    {bill.provider || '-'}
-                                                </p>
-                                            </td>
-                                            <td className="px-4 py-3 whitespace-nowrap">
+                                            <td className="px-3 xl:px-4 py-3">
                                                 <div className="flex items-start gap-1.5 text-secondary text-xs">
                                                     <CalendarIcon size={14} className="opacity-60 mt-0.5 shrink-0" />
                                                     <div className="flex flex-col">
@@ -332,14 +333,14 @@ const Invoices = () => {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-4 py-3 whitespace-nowrap">
+                                            <td className="px-3 xl:px-4 py-3">
                                                 {bill.status === 'COMPLETED' || bill.status === 'PAID' ? (
                                                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-50 text-success">
                                                         <CheckCircle size={11} /> Pagado
                                                     </span>
                                                 ) : bill.status === 'PARTIAL' ? (
                                                     <div className="flex flex-col gap-0.5">
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-primary border border-indigo-100/50 w-fit">
+                                                        <span className="inline-flex flex-wrap items-center gap-1 px-2 py-0.5 rounded-xl text-[10px] font-bold bg-indigo-50 text-primary border border-indigo-100/50 w-fit max-w-full">
                                                             <Clock size={10} /> Abonado: {formatCurrency(bill.paidAmount || 0)}
                                                         </span>
                                                         <span className="text-[10px] text-secondary opacity-60 font-semibold pl-1">
@@ -352,18 +353,18 @@ const Invoices = () => {
                                                     </span>
                                                 )}
                                             </td>
-                                            <td className="px-4 py-3 text-right whitespace-nowrap">
-                                                <p className="font-bold text-navy text-sm">{formatCurrency(bill.amount)}</p>
+                                            <td className="px-3 xl:px-4 py-3 text-right whitespace-nowrap">
+                                                <p className="font-bold text-navy text-sm tabular-nums">{formatCurrency(bill.amount)}</p>
                                             </td>
-                                            <td className="px-4 py-3 text-right whitespace-nowrap">
-                                                <div className="flex items-center justify-end gap-1.5">
+                                            <td className="px-3 xl:px-4 py-3 text-right">
+                                                <div className="flex flex-wrap items-center justify-end gap-1.5">
                                                     <button
                                                         onClick={() => setSelectedPurchaseForReceipt(bill)}
                                                         className="px-2 py-1 bg-slate-100 hover:bg-navy hover:text-white text-navy rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer shadow-xs select-none"
                                                         title="Ver detalle y reimprimir comprobante de compra"
                                                     >
                                                         <Printer size={12} />
-                                                        <span>Reimprimir</span>
+                                                        <span className="hidden xl:inline">Reimprimir</span>
                                                     </button>
                                                     {(bill.status !== 'PAID' && bill.status !== 'COMPLETED') && (
                                                         <button
@@ -375,7 +376,7 @@ const Invoices = () => {
                                                             title="Registrar Pago de Abono"
                                                         >
                                                             <Landmark size={12} />
-                                                            <span>Abonar</span>
+                                                            <span className="hidden xl:inline">Abonar</span>
                                                         </button>
                                                     )}
                                                     <button
@@ -395,8 +396,8 @@ const Invoices = () => {
                     </table>
                 </div>
 
-                {/* Vista Móvil (Cards) */}
-                <div className="block md:hidden">
+                {/* Vista Móvil / Tablet (Cards) */}
+                <div className="block lg:hidden">
                     {loading ? (
                         <div className="p-8 text-center text-secondary opacity-50 text-sm">Cargando facturas...</div>
                     ) : filteredBills.length === 0 ? (

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Printer, X, FileText, CheckCircle, Clock, Landmark, Package, Building2, Calendar, User, ArrowDownCircle } from 'lucide-react';
 import { api } from '../services/api';
 import { useExchangeRates, formatUSD, formatBs } from '../hooks/useExchangeRates';
@@ -39,6 +40,16 @@ export default function PurchaseReceiptModal({ purchase, onClose, onOpenSupport 
     const totalAmount = parseFloat(purchase.amount) || 0;
     const paidAmount = parseFloat(purchase.paidAmount) || 0;
     const remainingAmount = Math.max(0, totalAmount - paidAmount);
+
+    const itemsSubtotal = items.reduce((sum, it) => sum + (parseInt(it.quantity) || 0) * (parseFloat(it.costPrice) || 0), 0);
+    // Diferencia entre el monto de la factura y la suma de productos (flete, recargos o descuentos)
+    const adjustment = items.length > 0 ? Math.round((totalAmount - itemsSubtotal) * 100) / 100 : 0;
+    const totalUnits = items.reduce((sum, it) => sum + (parseInt(it.quantity) || 0), 0);
+    const issueDate = new Date((purchase.invoiceDate || purchase.dueDate || new Date().toISOString().slice(0, 10)) + 'T12:00:00').toLocaleDateString('es-VE');
+    const dueDateLabel = purchase.dueDate ? new Date(purchase.dueDate + 'T12:00:00').toLocaleDateString('es-VE') : '-';
+    const statusLabel = (purchase.status === 'PAID' || purchase.status === 'COMPLETED' || (paidAmount >= totalAmount && totalAmount > 0))
+        ? 'PAGADA'
+        : (purchase.status === 'PARTIAL' || (paidAmount > 0 && paidAmount < totalAmount)) ? 'ABONO PARCIAL' : 'PENDIENTE POR PAGAR';
 
     const isPaid = purchase.status === 'PAID' || purchase.status === 'COMPLETED' || (paidAmount >= totalAmount && totalAmount > 0);
     const isPartial = purchase.status === 'PARTIAL' || (paidAmount > 0 && paidAmount < totalAmount);
@@ -204,14 +215,14 @@ export default function PurchaseReceiptModal({ purchase, onClose, onOpenSupport 
 
                         {/* Items Table */}
                         <div className="border border-gray-200 rounded-xl overflow-hidden">
-                            <div className="bg-slate-100/80 px-4 py-2 border-b border-gray-200 font-bold text-xs text-navy flex items-center justify-between">
+                            <div className="bg-slate-100/80 px-4 py-2 border-b border-gray-200 font-bold text-xs text-navy flex items-center justify-between gap-2">
                                 <span className="flex items-center gap-1.5">
                                     <Package size={14} className="text-primary" />
-                                    Detalle de Productos Ingresados ({items.length})
+                                    Detalle de productos ({items.length} · {totalUnits} und.)
                                 </span>
                                 {bcvRate > 0 && (
-                                    <span className="text-[10px] text-secondary font-medium no-print">
-                                        Tasa BCV Ref: Bs {bcvRate.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    <span className="text-[10px] text-secondary font-medium">
+                                        Tasa BCV: Bs {bcvRate.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                     </span>
                                 )}
                             </div>
@@ -222,65 +233,58 @@ export default function PurchaseReceiptModal({ purchase, onClose, onOpenSupport 
                                     <p className="text-[11px] opacity-70 mt-1">Registrado como gasto o compra directa</p>
                                 </div>
                             ) : (
-                                <table className="w-full text-left text-xs">
+                                <table className="w-full table-fixed text-left text-xs">
+                                    <colgroup>
+                                        <col className="w-8" />
+                                        <col />
+                                        <col className="w-16" />
+                                        <col className="w-20 sm:w-24" />
+                                        <col className="w-20 sm:w-24" />
+                                    </colgroup>
                                     <thead className="bg-slate-50 text-[10px] font-black uppercase tracking-wider text-secondary border-b border-gray-200">
                                         <tr>
-                                            <th className="py-2.5 px-3 text-center w-10">#</th>
-                                            <th className="py-2.5 px-3">Código</th>
-                                            <th className="py-2.5 px-3">Producto / Descripción</th>
-                                            <th className="py-2.5 px-3">Marca</th>
-                                            <th className="py-2.5 px-3 text-center">Cant.</th>
-                                            <th className="py-2.5 px-3 text-right">Costo Unit. ($)</th>
-                                            <th className="py-2.5 px-3 text-right">Total ($)</th>
+                                            <th className="py-2 px-2 text-center">#</th>
+                                            <th className="py-2 px-2">Descripción</th>
+                                            <th className="py-2 px-2 text-center">Cant.</th>
+                                            <th className="py-2 px-2 text-right">Costo unit.</th>
+                                            <th className="py-2 px-2 text-right">Total</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-150">
+                                    <tbody className="divide-y divide-gray-100">
                                         {items.map((it, idx) => {
                                             const qty = parseInt(it.quantity) || 0;
                                             const cost = parseFloat(it.costPrice) || 0;
-                                            const lineTotal = qty * cost;
-
                                             return (
-                                                <tr key={idx} className="hover:bg-slate-50/50">
-                                                    <td className="py-2.5 px-3 text-secondary font-bold text-[11px] text-center">{idx + 1}</td>
-                                                    <td className="py-2.5 px-3 font-mono font-bold text-primary text-xs whitespace-nowrap">
-                                                        {it.code || '-'}
+                                                <tr key={idx} className="align-top hover:bg-slate-50/50">
+                                                    <td className="py-2 px-2 text-secondary font-bold text-[11px] text-center">{idx + 1}</td>
+                                                    <td className="py-2 px-2 min-w-0">
+                                                        <span className="font-bold text-navy block text-xs break-words">{it.name}</span>
+                                                        <span className="text-[10px] text-secondary break-words">
+                                                            {[it.code, it.brand].filter(Boolean).join(' · ')}
+                                                            {it.unitsPerPackage > 1 ? ` · ${it.unitsPerPackage} und/bulto` : ''}
+                                                        </span>
                                                     </td>
-                                                    <td className="py-2.5 px-3">
-                                                        <span className="font-bold text-navy block text-xs">{it.name}</span>
-                                                        {it.unitsPerPackage > 1 && (
-                                                            <span className="text-[10px] text-secondary opacity-70">
-                                                                ({it.unitsPerPackage} unids/bulto)
-                                                            </span>
-                                                        )}
-                                                    </td>
-                                                    <td className="py-2.5 px-3">
-                                                        {it.brand ? (
-                                                            <span className="inline-block bg-slate-100 text-secondary text-[10px] px-2 py-0.5 rounded font-bold uppercase">
-                                                                {it.brand}
-                                                            </span>
-                                                        ) : (
-                                                            <span className="text-secondary opacity-40">-</span>
-                                                        )}
-                                                    </td>
-                                                    <td className="py-2.5 px-3 text-center font-bold text-navy whitespace-nowrap">
-                                                        {qty} {it.isFlete ? 'viaje' : 'und.'}
-                                                    </td>
-                                                    <td className="py-2.5 px-3 text-right font-medium text-secondary whitespace-nowrap">
-                                                        {formatUSD(cost)}
-                                                    </td>
-                                                    <td className="py-2.5 px-3 text-right font-black text-navy whitespace-nowrap">
-                                                        {formatUSD(lineTotal)}
-                                                        {bcvRate > 0 && (
-                                                            <span className="block text-[10px] text-secondary opacity-60 font-medium">
-                                                                Bs {(lineTotal * bcvRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                                                            </span>
-                                                        )}
-                                                    </td>
+                                                    <td className="py-2 px-2 text-center font-bold text-navy tabular-nums">{qty}</td>
+                                                    <td className="py-2 px-2 text-right text-secondary tabular-nums">{formatUSD(cost)}</td>
+                                                    <td className="py-2 px-2 text-right font-black text-navy tabular-nums">{formatUSD(qty * cost)}</td>
                                                 </tr>
                                             );
                                         })}
                                     </tbody>
+                                    <tfoot className="border-t border-gray-200 bg-slate-50/60 text-xs">
+                                        <tr>
+                                            <td colSpan="4" className="py-2 px-2 text-right font-bold text-secondary">Subtotal productos</td>
+                                            <td className="py-2 px-2 text-right font-black text-navy tabular-nums">{formatUSD(itemsSubtotal)}</td>
+                                        </tr>
+                                        {Math.abs(adjustment) >= 0.01 && (
+                                            <tr>
+                                                <td colSpan="4" className="py-1.5 px-2 text-right font-bold text-secondary">
+                                                    {adjustment > 0 ? 'Flete y otros cargos' : 'Descuento / ajuste'}
+                                                </td>
+                                                <td className="py-1.5 px-2 text-right font-black text-navy tabular-nums">{formatUSD(adjustment)}</td>
+                                            </tr>
+                                        )}
+                                    </tfoot>
                                 </table>
                             )}
                         </div>
@@ -336,33 +340,141 @@ export default function PurchaseReceiptModal({ purchase, onClose, onOpenSupport 
                     </div>
                 </div>
 
-                {/* Print area styles injection inside modal */}
-                <style dangerouslySetInnerHTML={{ __html: `
-                    @media print {
-                        body * {
-                            visibility: hidden;
-                        }
-                        #purchase-print-area, #purchase-print-area * {
-                            visibility: visible;
-                        }
-                        #purchase-print-area {
-                            position: fixed;
-                            left: 0;
-                            top: 0;
-                            width: 100%;
-                            height: auto;
-                            margin: 0;
-                            padding: 24px;
-                            border: none !important;
-                            box-shadow: none !important;
-                            background: white !important;
-                        }
-                        .no-print {
-                            display: none !important;
-                        }
-                    }
-                `}} />
+
             </div>
+
+            {/* Documento de impresión: va directo al body para poder ocupar varias páginas */}
+            {createPortal(
+                <div id="purchase-print-doc">
+                    <style>{`
+                        #purchase-print-doc { display: none; }
+                        @media print {
+                            @page { size: auto; margin: 12mm; }
+                            body > *:not(#purchase-print-doc) { display: none !important; }
+                            html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+                            #purchase-print-doc { display: block; color: #111; font-family: Arial, Helvetica, sans-serif; font-size: 10.5pt; }
+                            #purchase-print-doc table { width: 100%; border-collapse: collapse; }
+                            #purchase-print-doc thead { display: table-header-group; }
+                            #purchase-print-doc tfoot { display: table-row-group; }
+                            #purchase-print-doc tr { page-break-inside: avoid; break-inside: avoid; }
+                            #purchase-print-doc .pp-items th, #purchase-print-doc .pp-items td { border-bottom: 1px solid #ddd; padding: 4px 5px; vertical-align: top; }
+                            #purchase-print-doc .pp-items th { border-bottom: 1.5px solid #333; font-size: 9pt; text-transform: uppercase; text-align: left; }
+                            #purchase-print-doc .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+                            #purchase-print-doc .ctr { text-align: center; }
+                            #purchase-print-doc .muted { color: #555; font-size: 9pt; }
+                            #purchase-print-doc .totals td { padding: 3px 5px; }
+                            #purchase-print-doc .grand td { border-top: 1.5px solid #333; font-weight: bold; font-size: 11.5pt; }
+                        }
+                    `}</style>
+
+                    <table style={{ marginBottom: 10 }}>
+                        <tbody>
+                            <tr>
+                                <td style={{ verticalAlign: 'top' }}>
+                                    <div style={{ fontSize: '15pt', fontWeight: 'bold' }}>{settings.storeName || 'Valkar C.A'}</div>
+                                    {settings.storeTaxId && <div className="muted">RIF: {settings.storeTaxId}</div>}
+                                    <div className="muted">{[settings.storeAddress, settings.storePhone ? `Tel: ${settings.storePhone}` : ''].filter(Boolean).join(' • ')}</div>
+                                </td>
+                                <td style={{ verticalAlign: 'top', textAlign: 'right' }}>
+                                    <div style={{ fontWeight: 'bold' }}>COMPROBANTE DE COMPRA</div>
+                                    <div>{purchase.invoiceNumber ? `Factura N° ${purchase.invoiceNumber}` : `ID #${purchase.id.slice(0, 8)}`}</div>
+                                    <div className="muted">Fecha: {issueDate} · Vence: {dueDateLabel}</div>
+                                    <div className="muted">Estado: {statusLabel}</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div style={{ border: '1px solid #ccc', padding: '6px 8px', marginBottom: 10 }}>
+                        <strong>Proveedor:</strong> {purchase.provider || 'No especificado'}
+                        {providerInfo?.rif ? ` · RIF: ${providerInfo.rif}` : ''}
+                        {providerInfo?.phone ? ` · Tel: ${providerInfo.phone}` : ''}
+                        {purchase.title && purchase.title !== purchase.provider && (
+                            <div className="muted">{purchase.title}</div>
+                        )}
+                    </div>
+
+                    {items.length === 0 ? (
+                        <p>{purchase.title || 'Compra sin detalle de productos'}</p>
+                    ) : (
+                        <table className="pp-items">
+                            <thead>
+                                <tr>
+                                    <th className="ctr" style={{ width: '5%' }}>#</th>
+                                    <th style={{ width: '17%' }}>Código</th>
+                                    <th>Descripción</th>
+                                    <th className="ctr" style={{ width: '8%' }}>Cant.</th>
+                                    <th className="num" style={{ width: '12%' }}>Costo unit.</th>
+                                    <th className="num" style={{ width: '13%' }}>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {items.map((it, idx) => {
+                                    const qty = parseInt(it.quantity) || 0;
+                                    const cost = parseFloat(it.costPrice) || 0;
+                                    return (
+                                        <tr key={idx}>
+                                            <td className="ctr">{idx + 1}</td>
+                                            <td>{it.code || '-'}</td>
+                                            <td>
+                                                {it.name}
+                                                {it.brand ? <span className="muted"> · {it.brand}</span> : null}
+                                            </td>
+                                            <td className="ctr">{qty}</td>
+                                            <td className="num">{formatUSD(cost)}</td>
+                                            <td className="num">{formatUSD(qty * cost)}</td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    )}
+
+                    <table className="totals" style={{ width: '45%', marginLeft: 'auto', marginTop: 10 }}>
+                        <tbody>
+                            {items.length > 0 && (
+                                <tr>
+                                    <td>Subtotal productos ({items.length} · {totalUnits} und.)</td>
+                                    <td className="num">{formatUSD(itemsSubtotal)}</td>
+                                </tr>
+                            )}
+                            {Math.abs(adjustment) >= 0.01 && (
+                                <tr>
+                                    <td>{adjustment > 0 ? 'Flete y otros cargos' : 'Descuento / ajuste'}</td>
+                                    <td className="num">{formatUSD(adjustment)}</td>
+                                </tr>
+                            )}
+                            <tr className="grand">
+                                <td>Total</td>
+                                <td className="num">{formatUSD(totalAmount)}</td>
+                            </tr>
+                            {bcvRate > 0 && (
+                                <tr>
+                                    <td className="muted">Total Bs (BCV {bcvRate.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})</td>
+                                    <td className="num muted">Bs {(totalAmount * bcvRate).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }</td>
+                                </tr>
+                            )}
+                            {paidAmount > 0 && (
+                                <>
+                                    <tr><td>Abonado</td><td className="num">{formatUSD(paidAmount)}</td></tr>
+                                    <tr><td><strong>Saldo pendiente</strong></td><td className="num"><strong>{formatUSD(remainingAmount)}</strong></td></tr>
+                                </>
+                            )}
+                        </tbody>
+                    </table>
+
+                    <table style={{ marginTop: 40 }}>
+                        <tbody>
+                            <tr>
+                                <td style={{ width: '45%', borderTop: '1px solid #333', textAlign: 'center', paddingTop: 4 }} className="muted">Recibido conforme (Almacén)</td>
+                                <td style={{ width: '10%' }}></td>
+                                <td style={{ width: '45%', borderTop: '1px solid #333', textAlign: 'center', paddingTop: 4 }} className="muted">Autorizado / Administración</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>,
+                document.body
+            )}
 
             {/* Inline Support Modal with Interactive Zoom & Pan */}
             {showInlineSupport && purchase.supportFile && (
