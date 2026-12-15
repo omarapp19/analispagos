@@ -197,14 +197,14 @@ export default function MobileBottomNav({ mainRef }) {
 
     return (
         <>
-            {/* Backdrop de la hoja "Más" */}
-            <div
-                onClick={() => setMoreOpen(false)}
-                aria-hidden="true"
-                className={`md:hidden fixed inset-0 z-40 bg-navy/45 backdrop-blur-[2px] transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                    moreOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
-                }`}
-            />
+            {/* Backdrop de la hoja "Más" (solo montado cuando está abierta) */}
+            {moreOpen && (
+                <div
+                    onClick={() => setMoreOpen(false)}
+                    aria-hidden="true"
+                    className="md:hidden fixed inset-0 z-40 bg-navy/50 animate-fade-in"
+                />
+            )}
 
             {/* Hoja inferior estilo App ("Más" / Launcher de módulos) */}
             <div
@@ -212,8 +212,9 @@ export default function MobileBottomNav({ mainRef }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Menú de módulos"
-                className={`md:hidden fixed inset-x-0 bottom-0 z-50 bg-[#F8F6F1] rounded-t-[26px] shadow-[0_-16px_48px_-12px_rgba(21,23,26,0.32)] border-t border-white/80 flex flex-col max-h-[86dvh] transition-transform duration-280 ease-[cubic-bezier(0.32,0.72,0,1)] ${
-                    moreOpen ? 'translate-y-0' : 'translate-y-full pointer-events-none'
+                aria-hidden={!moreOpen}
+                className={`md:hidden fixed inset-x-0 bottom-0 z-50 bg-[#F8F6F1] rounded-t-[26px] shadow-[0_-16px_48px_-12px_rgba(21,23,26,0.32)] border-t border-white/80 flex flex-col max-h-[86dvh] transition-[transform,visibility] duration-280 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+                    moreOpen ? 'translate-y-0 visible' : 'translate-y-full invisible pointer-events-none'
                 }`}
                 style={{ paddingBottom: 'calc(68px + env(safe-area-inset-bottom))' }}
             >
