@@ -970,7 +970,7 @@ ${itemsText}-------------------------------
 
             {/* TAB CONTENT: PUNTO DE VENTA (POS) */}
             {activeTab === 'new' && posStep === 'items' && (
-                <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px] gap-5 items-start pb-24 lg:pb-0">
+                <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px] gap-5 items-start pb-36 md:pb-24 lg:pb-0">
                     {/* ── Catalog ─────────────────────────────────────────── */}
                     <section className="flex flex-col gap-4 min-w-0" aria-label="Catálogo">
                         <div className="flex gap-2">
@@ -1240,7 +1240,7 @@ ${itemsText}-------------------------------
                     </aside>
 
                     {/* Phone: quick bar to jump to the ticket */}
-                    <div className={`lg:hidden fixed bottom-0 inset-x-0 z-30 p-3 bg-white/95 backdrop-blur border-t border-line shadow-[0_-8px_20px_-12px_rgba(21,23,26,0.25)] transition-transform duration-200 ${chargeVisible || invoiceItems.length === 0 ? 'translate-y-full' : ''}`}>
+                    <div className={`lg:hidden fixed ${userRole === 'cajero' ? 'bottom-0' : 'bottom-[calc(60px+env(safe-area-inset-bottom))] md:bottom-0'} inset-x-0 z-30 p-2.5 sm:p-3 bg-white/95 backdrop-blur border-t border-line shadow-[0_-8px_20px_-12px_rgba(21,23,26,0.25)] transition-transform duration-200 ${chargeVisible || invoiceItems.length === 0 ? 'translate-y-[calc(100%+80px)] pointer-events-none' : ''}`}>
                         <button
                             type="button"
                             onClick={goToPayment}

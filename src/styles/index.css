@@ -577,3 +577,17 @@ main td[colspan] svg { opacity: 0.45; }
     -ms-overflow-style: none;
     scrollbar-width: none;
 }
+
+/* Mobile native-app tactile & overscroll behavior */
+.tap-highlight-none,
+button,
+a {
+    -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 767px) {
+    html,
+    body {
+        overscroll-behavior-y: none;
+    }
+}

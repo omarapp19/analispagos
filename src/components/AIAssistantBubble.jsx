@@ -176,10 +176,10 @@ const AIAssistantBubble = () => {
     };
 
     return (
-        <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end print:hidden">
+        <div className="fixed bottom-[calc(72px+env(safe-area-inset-bottom))] right-3.5 md:bottom-5 md:right-5 z-40 flex flex-col items-end print:hidden">
             {/* VENTANA DEL ASISTENTE */}
             {isOpen && (
-                <div className="w-[92vw] sm:w-[420px] h-[580px] max-h-[85vh] bg-white rounded-3xl shadow-2xl border border-gray-200/80 flex flex-col overflow-hidden mb-3.5 animate-in fade-in slide-in-from-bottom-5 duration-200">
+                <div className="w-[92vw] sm:w-[420px] h-[calc(100dvh-152px)] sm:h-[580px] max-h-[76dvh] sm:max-h-[85vh] bg-white rounded-3xl shadow-2xl border border-gray-200/80 flex flex-col overflow-hidden mb-3 animate-in fade-in slide-in-from-bottom-5 duration-200">
                     {/* Header */}
                     <div className="bg-gradient-to-r from-navy via-slate-900 to-navy text-white px-4 py-3.5 flex items-center justify-between border-b border-white/10 shrink-0">
                         <div className="flex items-center gap-2.5">
@@ -375,7 +375,7 @@ const AIAssistantBubble = () => {
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className={`w-12 h-12 md:w-14 md:h-14 bg-gradient-to-tr from-navy to-slate-800 text-teal-300 rounded-full flex items-center justify-center shadow-xl shadow-navy/30 ring-2 ring-white/20 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer ${
+                className={`w-11 h-11 md:w-14 md:h-14 bg-gradient-to-tr from-navy to-slate-800 text-teal-300 rounded-full flex items-center justify-center shadow-xl shadow-navy/30 ring-2 ring-white/20 hover:scale-105 active:scale-95 transition-transform duration-150 cursor-pointer tap-highlight-none ${
                     isOpen ? 'rotate-90 text-white' : ''
                 }`}
                 title="Valkar AI · Asistente"
