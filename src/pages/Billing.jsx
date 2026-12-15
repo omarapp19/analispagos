@@ -11,16 +11,14 @@ import Money from '../components/ui/Money';
 import { useExchangeRates } from '../hooks/useExchangeRates';
 import { supabase, subscribeToTable } from '../supabase';
 import { getRole, getDisplayName } from '../auth/session';
-import { imageUrl } from '../services/storeApi';
+import { getCategories } from '../services/storeApi';
+import { ProductImage } from '../components/store/ProductVisual';
 import { useSearchParams } from 'react-router-dom';
 import SplitPayment from '../components/SplitPayment';
 import BarcodeScanButton from '../components/BarcodeScanButton';
 import { usePaymentMethods } from '../hooks/usePaymentMethods';
 import { useCashStatus } from '../hooks/useCashStatus';
 import ReturnInvoiceModal from '../components/ReturnInvoiceModal';
-
-// Imagen del producto: la principal de la tienda (Storage) o la antigua columna image.
-const productImage = (p) => (p.images?.length ? imageUrl(p.images[0]) : p.image);
 
 
 
@@ -42,11 +40,18 @@ const Billing = () => {
 
     // Data States
     const [products, setProducts] = useState([]);
+    const [categories, setCategories] = useState([]);
     const [clients, setClients] = useState([]);
     const [invoices, setInvoices] = useState([]);
     const [loadingProducts, setLoadingProducts] = useState(true);
     const [loadingClients, setLoadingClients] = useState(true);
     const [loadingInvoices, setLoadingInvoices] = useState(true);
+
+    const categoryMap = useMemo(() => {
+        const map = new Map();
+        categories.forEach((c) => map.set(c.id, c));
+        return map;
+    }, [categories]);
 
     const [globalSettings, setGlobalSettings] = useState({
         storeName: 'Galpon',
@@ -141,6 +146,10 @@ const Billing = () => {
                 if (isMounted) setLoadingProducts(false);
             }
         };
+
+        getCategories()
+            .then((cats) => { if (isMounted) setCategories(cats); })
+            .catch(() => {});
 
         const loadClients = async () => {
             try {
@@ -1029,11 +1038,18 @@ ${itemsText}-------------------------------
                                                 cartQty > 0 ? 'border-primary ring-2 ring-primary/15' : 'border-line hover:border-primary/50 hover:shadow-md'
                                             } disabled:opacity-55 disabled:cursor-not-allowed`}
                                         >
-                                            <div className={`relative rounded-xl overflow-hidden flex items-center justify-center ${productImage(p) ? 'aspect-[4/3] bg-gray-100' : 'h-[72px] bg-[linear-gradient(135deg,#FFEFE4,#F4F1EA)]'}`}>
-                                                {productImage(p) ? (
-                                                    <img src={productImage(p)} alt="" className="w-full h-full object-cover" loading="lazy" />
+                                            <div className="relative rounded-xl overflow-hidden flex items-center justify-center aspect-[4/3] bg-gray-100">
+                                                {p.productType === 'service' && !(p.images?.length || p.image) ? (
+                                                    <div className="w-full h-full bg-[linear-gradient(135deg,#FFEFE4,#F4F1EA)] flex items-center justify-center">
+                                                        <span className="text-[22px] font-extrabold text-[#9DB8FF] select-none">{(p.name || '?').trim().charAt(0).toUpperCase()}</span>
+                                                    </div>
                                                 ) : (
-                                                    <span className="text-[22px] font-extrabold text-[#9DB8FF] select-none">{(p.name || '?').trim().charAt(0).toUpperCase()}</span>
+                                                    <ProductImage
+                                                        product={p}
+                                                        category={categoryMap.get(p.categoryId)}
+                                                        imgClassName="w-full h-full object-cover"
+                                                        visualWrapClassName="p-2"
+                                                    />
                                                 )}
                                                 {cartQty > 0 && (
                                                     <span className="absolute top-1.5 right-1.5 min-w-[26px] h-[26px] px-1.5 rounded-full bg-primary text-white text-[13px] font-extrabold flex items-center justify-center shadow-md tabular-nums">
