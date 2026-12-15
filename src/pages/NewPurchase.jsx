@@ -547,6 +547,7 @@ const NewPurchase = () => {
                                     <th className="py-3 px-2 w-16">Dscto. Und.</th>
                                     <th className="py-3 px-2 w-20">Costo Emp.</th>
                                     <th className="py-3 px-2 w-16">Dscto. Emp.</th>
+                                    <th className="py-3 px-2 text-center w-20">IVA %</th>
                                     <th className="py-3 px-2 text-right w-24">Subtotal</th>
                                     <th className="py-3 px-2 text-center w-8"></th>
                                 </tr>
@@ -705,6 +706,18 @@ const NewPurchase = () => {
                                                     onChange={(e) => updateItemField(index, 'packageDiscount', e.target.value)}
                                                     className="w-14 p-1 bg-background rounded-lg border border-gray-200 outline-none font-bold text-navy text-xs focus:border-primary disabled:opacity-50"
                                                 />
+                                            </td>
+                                            {/* IVA % */}
+                                            <td className="py-3 px-2 text-center">
+                                                <select
+                                                    disabled={!item.isDefined}
+                                                    value={item.taxPercentage}
+                                                    onChange={(e) => updateItemField(index, 'taxPercentage', e.target.value)}
+                                                    className="p-1 bg-background rounded-lg border border-gray-200 outline-none font-bold text-navy text-xs focus:border-primary disabled:opacity-50 cursor-pointer"
+                                                >
+                                                    <option value="16">16%</option>
+                                                    <option value="0">0%</option>
+                                                </select>
                                             </td>
                                             {/* Subtotal */}
                                             <td className="py-3 px-2 text-right font-black text-navy text-xs">
